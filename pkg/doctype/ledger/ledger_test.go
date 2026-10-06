@@ -19,25 +19,49 @@ func TestWriter_Append(t *testing.T) {
 		wantErr  bool
 	}{
 		{
-			name: "currency",
+			name: "currency explicit denomination",
+			record: doctype.Record{
+				Time:      now,
+				Symbol:    "EUR",
+				Price:     1.123456,
+				Kind:      "currency",
+				Commodity: "USD",
+			},
+			expected: "P 2025/08/19 14:30:00 EUR 1.123456 USD\n",
+			wantErr:  false,
+		},
+		{
+			name: "commodity explicit denomination",
+			record: doctype.Record{
+				Time:      now,
+				Symbol:    "AAPL",
+				Price:     150.75,
+				Kind:      "commodity",
+				Commodity: "USD",
+			},
+			expected: "P 2025/08/19 14:30:00 AAPL 150.75 USD\n",
+			wantErr:  false,
+		},
+		{
+			name: "currency default denomination",
 			record: doctype.Record{
 				Time:   now,
 				Symbol: "EUR",
 				Price:  1.123456,
 				Kind:   "currency",
 			},
-			expected: "P 2025/08/19 14:30:00 EUR $1.123456\n",
+			expected: "P 2025/08/19 14:30:00 EUR 1.123456 USD\n",
 			wantErr:  false,
 		},
 		{
-			name: "commodity",
+			name: "commodity default denomination",
 			record: doctype.Record{
 				Time:   now,
 				Symbol: "AAPL",
 				Price:  150.75,
 				Kind:   "commodity",
 			},
-			expected: "P 2025/08/19 14:30:00 AAPL €150.75\n",
+			expected: "P 2025/08/19 14:30:00 AAPL 150.75 EUR\n",
 			wantErr:  false,
 		},
 		{

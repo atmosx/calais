@@ -109,10 +109,11 @@ func main() {
 			continue
 		}
 		if err := writer.Append(doctype.Record{
-			Time:   sd.Date,
-			Symbol: sd.Symbol,
-			Price:  sd.Close,
-			Kind:   "commodity",
+			Time:      sd.Date,
+			Symbol:    sd.Symbol,
+			Price:     sd.Close,
+			Kind:      "commodity",
+			Commodity: sd.Currency,
 		}); err != nil {
 			logger.Error("failed to write stock price", "symbol", symbol, "error", err)
 			continue
@@ -131,10 +132,11 @@ func main() {
 			continue
 		}
 		if err := writer.Append(doctype.Record{
-			Time:   sd.Date,
-			Symbol: sd.Symbol,
-			Price:  sd.Close,
-			Kind:   "commodity",
+			Time:      sd.Date,
+			Symbol:    sd.Symbol,
+			Price:     sd.Close,
+			Kind:      "commodity",
+			Commodity: sd.Currency,
 		}); err != nil {
 			logger.Error("failed to write stock price", "symbol", symbol, "error", err)
 			continue
@@ -154,10 +156,11 @@ func main() {
 				continue
 			}
 			if err := writer.Append(doctype.Record{
-				Time:   cd.Date,
-				Symbol: cd.From, // Ideally this might record the pair, e.g., "EUR/USD" depending on your doctype logic
-				Price:  cd.Rate,
-				Kind:   "currency",
+				Time:      cd.Date,
+				Symbol:    cd.From,
+				Price:     cd.Rate,
+				Kind:      "currency",
+				Commodity: cd.To, // price is denominated in the quote currency
 			}); err != nil {
 				logger.Error("failed to write currency price", "pair", p.From+"/"+p.To, "error", err)
 				continue

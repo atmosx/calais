@@ -77,9 +77,9 @@ INFO[0001] wrote stock price                             date="2025-09-17 00:00:
 INFO[0001] wrote currency price                          date="2025-09-19 08:29:07 +0300 EEST" pair=EUR/USD rate=1.17755
 
 $ tail -n 3 ~/.prices.db
-P 2025/09/18 00:00:00 TITC.AT €36.20
-P 2025/09/17 00:00:00 SXR8.DE €595.22
-P 2025/09/19 08:29:07 EUR $1.177550
+P 2025/09/18 00:00:00 TITC.AT 36.20 EUR
+P 2025/09/17 00:00:00 SXR8.DE 595.22 EUR
+P 2025/09/19 08:29:07 EUR 1.177550 USD
 ```
 
 ## Trivia

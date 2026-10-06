@@ -18,14 +18,24 @@ func (w *Writer) Append(r doctype.Record) error {
 	}
 	defer f.Close()
 
+	if r.Commodity == "" {
+		// Backward-compatible default so existing callers without an explicit
+		// denomination still produce a valid ledger line.
+		if r.Kind == "currency" {
+			r.Commodity = "USD"
+		} else {
+			r.Commodity = "EUR"
+		}
+	}
+
 	var line string
 	switch r.Kind {
 	case "currency":
-		line = fmt.Sprintf("P %s %s $%.6f\n",
-			r.Time.Format("2006/01/02 15:04:05"), r.Symbol, r.Price)
+		line = fmt.Sprintf("P %s %s %.6f %s\n",
+			r.Time.Format("2006/01/02 15:04:05"), r.Symbol, r.Price, r.Commodity)
 	case "commodity":
-		line = fmt.Sprintf("P %s %s €%.2f\n",
-			r.Time.Format("2006/01/02 15:04:05"), r.Symbol, r.Price)
+		line = fmt.Sprintf("P %s %s %.2f %s\n",
+			r.Time.Format("2006/01/02 15:04:05"), r.Symbol, r.Price, r.Commodity)
 	default:
 		return fmt.Errorf("unknown kind %q", r.Kind)
 	}

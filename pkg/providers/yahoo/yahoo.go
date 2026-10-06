@@ -32,7 +32,8 @@ type yahooChartResponse struct {
 	Chart struct {
 		Result []struct {
 			Meta struct {
-				Symbol string `json:"symbol"`
+				Symbol   string `json:"symbol"`
+				Currency string `json:"currency"`
 			} `json:"meta"`
 			Timestamp  []int64 `json:"timestamp"`
 			Indicators struct {
@@ -122,9 +123,10 @@ func (c *Client) FetchStock(symbol string) (*providers.StockData, error) {
 	}
 
 	return &providers.StockData{
-		Symbol: result.Meta.Symbol,
-		Date:   time.Unix(result.Timestamp[idx], 0),
-		Close:  *quote.Close[idx],
-		Volume: vol,
+		Symbol:   result.Meta.Symbol,
+		Date:     time.Unix(result.Timestamp[idx], 0),
+		Close:    *quote.Close[idx],
+		Volume:   vol,
+		Currency: result.Meta.Currency,
 	}, nil
 }

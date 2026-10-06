@@ -47,10 +47,11 @@ func (mt *MarketstackTime) UnmarshalJSON(b []byte) error {
 
 type marketstackResponse struct {
 	Data []struct {
-		Symbol string          `json:"symbol"`
-		Date   MarketstackTime `json:"date"`
-		Close  float64         `json:"close"`
-		Volume float64         `json:"volume"`
+		Symbol   string          `json:"symbol"`
+		Date     MarketstackTime `json:"date"`
+		Close    float64         `json:"close"`
+		Volume   float64         `json:"volume"`
+		Currency string          `json:"currency"`
 	} `json:"data"`
 }
 
@@ -110,9 +111,10 @@ func (c *Client) FetchStock(symbol string) (*providers.StockData, error) {
 
 	stock := marketstackData.Data[0]
 	return &providers.StockData{
-		Symbol: stock.Symbol,
-		Date:   time.Time(stock.Date),
-		Close:  stock.Close,
-		Volume: stock.Volume,
+		Symbol:   stock.Symbol,
+		Date:     time.Time(stock.Date),
+		Close:    stock.Close,
+		Volume:   stock.Volume,
+		Currency: stock.Currency,
 	}, nil
 }

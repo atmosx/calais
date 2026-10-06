@@ -32,10 +32,11 @@ func ValidSymbol(s string) bool {
 }
 
 type StockData struct {
-	Symbol string
-	Date   time.Time
-	Close  float64
-	Volume float64
+	Symbol   string
+	Date     time.Time
+	Close    float64
+	Volume   float64
+	Currency string // ISO code the price is denominated in (e.g. "USD")
 }
 
 type CurrencyData struct {
