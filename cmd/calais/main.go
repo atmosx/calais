@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/atmosx/calais/internal/config"
 	"github.com/atmosx/calais/pkg/doctype"
@@ -36,6 +37,10 @@ func main() {
 
 	logger := log.New(os.Stdout, *logLevel)
 
+	// Shared HTTP client with a sane timeout so a hung upstream cannot
+	// block the whole (likely scheduled) run indefinitely.
+	httpClient := &http.Client{Timeout: 30 * time.Second}
+
 	cfg, err := config.LoadConfig(*configPath)
 	if err != nil {
 		logger.Error("failed to load config", "error", err)
@@ -50,7 +55,7 @@ func main() {
 	// Note: This assumes you have added `Pushover Pushover yaml:"pushover"` to your main Config struct.
 	for _, pConf := range cfg.Pushover.Config {
 		// Create a new Pushover client using the configuration
-		n := pushover.New(pConf.Token, pConf.Recipient, http.DefaultClient)
+		n := pushover.New(pConf.Token, pConf.Recipient, httpClient)
 		notifiers = append(notifiers, n)
 	}
 
@@ -86,12 +91,12 @@ func main() {
 		}
 	}
 
-	msProvider := marketstack.New(cfg.Marketstack.Key, http.DefaultClient, logger)
-	yahooProvider := yahoo.New(http.DefaultClient, logger)
+	msProvider := marketstack.New(cfg.Marketstack.Key, httpClient, logger)
+	yahooProvider := yahoo.New(httpClient, logger)
 
 	var currencyProvider providers.CurrencyProvider
 	if cfg.Fixer.Key != "" {
-		currencyProvider = fixer.New(cfg.Fixer.Key, http.DefaultClient, logger)
+		currencyProvider = fixer.New(cfg.Fixer.Key, httpClient, logger)
 	}
 
 	writer := ledger.NewWriter(cfg.Ledger.PriceDB)
