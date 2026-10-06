@@ -18,6 +18,11 @@ type HTTPDoer interface {
 	Do(req *http.Request) (*http.Response, error)
 }
 
+// maxBodySize caps how much of an upstream response body we are willing to
+// read, guarding against a compromised or misbehaving endpoint exhausting
+// memory with an arbitrarily large body.
+const maxBodySize = 1 << 20 // 1 MiB
+
 type Client struct {
 	apiKey string
 	client HTTPDoer
@@ -65,7 +70,7 @@ func (c *Client) FetchCurrency(from, to string) (*providers.CurrencyData, error)
 		return nil, fmt.Errorf("bad response status for %s/%s: %s", from, to, resp.Status)
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBodySize))
 	if err != nil {
 		return nil, fmt.Errorf("read response: %w", err)
 	}
