@@ -11,7 +11,7 @@ import (
 	"github.com/atmosx/calais/pkg/providers"
 )
 
-const apiBaseURL = "http://data.fixer.io/api/latest"
+const apiBaseURL = "https://data.fixer.io/api/latest"
 
 type HTTPDoer interface {
 	Do(req *http.Request) (*http.Response, error)
@@ -51,7 +51,15 @@ func (c *Client) FetchCurrency(from, to string) (*providers.CurrencyData, error)
 	}
 	defer resp.Body.Close()
 
-	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		c.logger.Error("Received non-OK HTTP status", "status", resp.Status, "pair", from+"/"+to)
+		return nil, fmt.Errorf("bad response status for %s/%s: %s", from, to, resp.Status)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read response: %w", err)
+	}
 
 	var r response
 	if err := json.Unmarshal(body, &r); err != nil {

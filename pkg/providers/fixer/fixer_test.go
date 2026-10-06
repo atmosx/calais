@@ -86,6 +86,12 @@ func TestFetchCurrency(t *testing.T) {
 			mockErr:   errors.New("network down"),
 			expectErr: true,
 		},
+		{
+			name:       "non-200 status",
+			mockStatus: http.StatusUnauthorized,
+			mockResp:   `{"error":"unauthorized"}`,
+			expectErr:  true,
+		},
 	}
 
 	for _, tt := range tests {
