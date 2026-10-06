@@ -5,6 +5,32 @@ import (
 	"time"
 )
 
+func TestValidSymbol(t *testing.T) {
+	tests := []struct {
+		in   string
+		want bool
+	}{
+		{"AAPL", true},
+		{"SXR8.DE", true},
+		{"BRK-B", true},
+		{"EUR/USD", true},
+		{"USD", true},
+		{"", false},
+		{"A AAPL", false},
+		{"FOO&BAR", false},
+		{"../etc/passwd", false},
+		{"/etc/passwd", false},
+		{"A..B", false},
+		{"A--B", false},
+		{"reallyreallylongsymbol", false}, // > 16 chars
+	}
+	for _, tt := range tests {
+		if got := ValidSymbol(tt.in); got != tt.want {
+			t.Errorf("ValidSymbol(%q) = %v, want %v", tt.in, got, tt.want)
+		}
+	}
+}
+
 func TestStockData(t *testing.T) {
 	date := time.Now()
 	sd := StockData{

@@ -1,6 +1,35 @@
 package providers
 
-import "time"
+import (
+	"regexp"
+	"strings"
+	"time"
+)
+
+// ValidSymbol reports whether s matches a conservative stock symbol / currency
+// code shape, guarding against malformed or malicious input being interpolated
+// into outbound request URLs.
+//
+// It permits letters, digits, dots, hyphens and a single slash (for currency
+// pairs such as "EUR/USD"), but rejects path traversal and adjacent
+// separator characters.
+var validSymbolRe = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
+
+func ValidSymbol(s string) bool {
+	if len(s) == 0 || len(s) > 16 {
+		return false
+	}
+	// Allow at most one '/' separator (currency pair), no more.
+	if strings.Count(s, "/") > 1 {
+		return false
+	}
+	for _, part := range strings.Split(s, "/") {
+		if !validSymbolRe.MatchString(part) || strings.Contains(part, "..") || strings.Contains(part, "--") {
+			return false
+		}
+	}
+	return true
+}
 
 type StockData struct {
 	Symbol string

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/atmosx/calais/pkg/log"
@@ -38,9 +39,17 @@ func New(apiKey string, client HTTPDoer, logger *log.Logger) *Client {
 }
 
 func (c *Client) FetchCurrency(from, to string) (*providers.CurrencyData, error) {
-	url := fmt.Sprintf("%s?access_key=%s&base=%s&symbols=%s", apiBaseURL, c.apiKey, from, to)
+	if !providers.ValidSymbol(from) || !providers.ValidSymbol(to) {
+		return nil, fmt.Errorf("invalid currency pair %q/%q", from, to)
+	}
 
-	req, err := http.NewRequest("GET", url, nil)
+	params := url.Values{}
+	params.Set("access_key", c.apiKey)
+	params.Set("base", from)
+	params.Set("symbols", to)
+	endpoint := fmt.Sprintf("%s?%s", apiBaseURL, params.Encode())
+
+	req, err := http.NewRequest("GET", endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}

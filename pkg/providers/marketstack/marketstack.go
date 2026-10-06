@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/atmosx/calais/pkg/log"
@@ -57,9 +58,18 @@ func New(apiKey string, client HTTPDoer, logger *log.Logger) *Client {
 }
 
 func (c *Client) FetchStock(symbol string) (*providers.StockData, error) {
-	url := fmt.Sprintf("%s?access_key=%s&symbols=%s&latest=true&limit=1", apiBaseURL, c.apiKey, symbol)
+	if !providers.ValidSymbol(symbol) {
+		return nil, fmt.Errorf("invalid symbol %q", symbol)
+	}
 
-	req, err := http.NewRequest("GET", url, nil)
+	params := url.Values{}
+	params.Set("access_key", c.apiKey)
+	params.Set("symbols", symbol)
+	params.Set("latest", "true")
+	params.Set("limit", "1")
+	endpoint := fmt.Sprintf("%s?%s", apiBaseURL, params.Encode())
+
+	req, err := http.NewRequest("GET", endpoint, nil)
 	if err != nil {
 		c.logger.Error("Failed to create HTTP request", "symbol", symbol, "error", err)
 		return nil, fmt.Errorf("failed to create request for symbol %s: %w", symbol, err)
