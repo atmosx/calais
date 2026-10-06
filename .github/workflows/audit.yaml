@@ -3,30 +3,35 @@ name: Audit
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 jobs:
-
   audit:
-    runs-on: ubuntu-20.04
+    # ARM64 runners (ubuntu-24.04-arm) are cheaper and faster to provision
+    # than the default x64 runners; use them since this is a pure-Go build.
+    runs-on: ubuntu-24.04-arm
     steps:
     - uses: actions/checkout@v4
 
     - name: Set up Go
-      uses: actions/setup-go@v4
+      uses: actions/setup-go@v5
       with:
-        go-version: 1.25
+        go-version-file: go.mod
+        cache: true
 
     - name: Verify dependencies
       run: go mod verify
 
     - name: Build
-      run: go build -v ./...
+      run: go build ./...
 
     - name: Run go vet
       run: go vet ./...
 
+    # Pin staticcheck to a known-good release so `@latest` cannot break CI.
     - name: Install staticcheck
-      run: go install honnef.co/go/tools/cmd/staticcheck@latest
+      run: go install honnef.co/go/tools/cmd/staticcheck@v0.6.1
 
     - name: Run staticcheck
       run: staticcheck ./...
