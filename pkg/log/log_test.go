@@ -24,6 +24,45 @@ func TestNew(t *testing.T) {
 	}
 }
 
+func TestNew_LevelFiltering(t *testing.T) {
+	tests := []struct {
+		name      string
+		level     string
+		wantInfo  bool
+		wantDebug bool
+		wantError bool
+	}{
+		{"debug shows all", "debug", true, true, true},
+		{"info drops debug", "info", true, false, true},
+		{"warn drops info+debug", "warn", false, false, true},
+		{"error drops info+warn+debug", "error", false, false, true},
+		{"case-insensitive", "DEBUG", true, true, true},
+		{"invalid defaults to info", "bogus", true, false, true},
+		{"empty defaults to info", "", true, false, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			logger := New(&buf, tt.level)
+
+			logger.Info("info-msg")
+			logger.Debug("debug-msg")
+			logger.Error("error-msg")
+
+			out := buf.String()
+			if got := strings.Contains(out, "info-msg"); got != tt.wantInfo {
+				t.Errorf("info presence = %v, want %v (out=%q)", got, tt.wantInfo, out)
+			}
+			if got := strings.Contains(out, "debug-msg"); got != tt.wantDebug {
+				t.Errorf("debug presence = %v, want %v (out=%q)", got, tt.wantDebug, out)
+			}
+			if got := strings.Contains(out, "error-msg"); got != tt.wantError {
+				t.Errorf("error presence = %v, want %v (out=%q)", got, tt.wantError, out)
+			}
+		})
+	}
+}
+
 func TestToMap(t *testing.T) {
 	tests := []struct {
 		name string

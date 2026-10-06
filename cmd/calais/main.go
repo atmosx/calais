@@ -26,7 +26,7 @@ var (
 
 func main() {
 	configPath := flag.String("c", "/etc/calais/config.yaml", "path to configuration file")
-	logLevel := flag.String("l", "Info", "log level (Info, debug)")
+	logLevel := flag.String("l", "info", "log level (debug, info, warn, error)")
 	showVersion := flag.Bool("version", false, "show version information")
 	flag.Parse()
 

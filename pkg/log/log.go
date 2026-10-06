@@ -1,8 +1,5 @@
 // Package log provides structured logging for the service. It follows the
-// philosophy that only actionable events should be logged and thus it provides
-// an Info level but no Error level. Beyond the info level, a Debug level is
-// also provided to aid during development. No other log levels are provided
-// till there is proof that they are needed.
+// philosophy that only actionable events should be logged.
 //
 // See: https://dave.cheney.net/2015/11/05/lets-talk-about-logging
 //
@@ -28,20 +25,21 @@ type Logger struct {
 	logger *logrus.Logger
 }
 
-// New creates a new structured logger. When develop is true, it provides the
-// output in logfmt format. Otherwise the output is JSON.
+// New creates a new structured logger. The level argument controls the
+// minimum severity that will be emitted; it is case-insensitive and accepts
+// the standard logrus levels (trace, debug, info, warn, error, fatal, panic),
+// defaulting to Info if empty or unrecognized. Output is written in logfmt
+// text format.
 func New(out io.Writer, level string) *Logger {
 	var log = logrus.New()
 	log.SetOutput(out)
-
-	// 	log.Formatter = &logrus.JSONFormatter{}
 	log.Formatter = &logrus.TextFormatter{}
-	if level == "debug" {
-		log.SetLevel(logrus.DebugLevel)
-	}
 
-	// Add aditional fields here
-	log.WithFields(logrus.Fields{})
+	if lvl, err := logrus.ParseLevel(level); err == nil {
+		log.SetLevel(lvl)
+	} else {
+		log.SetLevel(logrus.InfoLevel)
+	}
 
 	return &Logger{logger: log}
 }
