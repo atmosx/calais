@@ -110,7 +110,7 @@ func (c *Client) FetchStock(symbol string) (*providers.StockData, error) {
 
 	return &providers.StockData{
 		Symbol:   result.Meta.Symbol,
-		Date:     time.Unix(result.Timestamp[idx], 0),
+		Date:     time.Unix(result.Timestamp[idx], 0).UTC(),
 		Close:    *quote.Close[idx],
 		Volume:   vol,
 		Currency: result.Meta.Currency,

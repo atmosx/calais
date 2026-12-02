@@ -65,6 +65,30 @@ func TestWriter_Append(t *testing.T) {
 			wantErr:  false,
 		},
 		{
+			name: "commodity with digits and dot is quoted",
+			record: doctype.Record{
+				Time:      now,
+				Symbol:    "SXR8.DE",
+				Price:     595.22,
+				Kind:      "commodity",
+				Commodity: "EUR",
+			},
+			expected: "P 2025/08/19 14:30:00 \"SXR8.DE\" 595.22 EUR\n",
+			wantErr:  false,
+		},
+		{
+			name: "non-UTC timestamp is normalized to UTC",
+			record: doctype.Record{
+				Time:      time.Date(2025, 8, 19, 17, 30, 0, 0, time.FixedZone("EEST", 3*3600)),
+				Symbol:    "AAPL",
+				Price:     150.75,
+				Kind:      "commodity",
+				Commodity: "USD",
+			},
+			expected: "P 2025/08/19 14:30:00 AAPL 150.75 USD\n",
+			wantErr:  false,
+		},
+		{
 			name: "unknown kind",
 			record: doctype.Record{
 				Time: now, Symbol: "X", Price: 1, Kind: "invalid",

@@ -82,6 +82,6 @@ func (c *Client) FetchCurrency(from, to string) (*providers.CurrencyData, error)
 		From: from,
 		To:   to,
 		Rate: rate,
-		Date: time.Unix(r.Timestamp, 0),
+		Date: time.Unix(r.Timestamp, 0).UTC(),
 	}, nil
 }
