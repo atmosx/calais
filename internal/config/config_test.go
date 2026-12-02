@@ -92,3 +92,76 @@ ledger:
 		t.Error("expected YAML unmarshal error, got nil")
 	}
 }
+
+func TestLoadConfig_PushoverListAndMap(t *testing.T) {
+	tests := []struct {
+		name string
+		yaml string
+		want []PushoverConfig
+	}{
+		{
+			name: "list of configs",
+			yaml: `
+ledger:
+  price_db: "/tmp/prices.db"
+pushover:
+  config:
+    - token: "tok1"
+      recipient: "rec1"
+    - token: "tok2"
+      recipient: "rec2"
+`,
+			want: []PushoverConfig{
+				{Token: "tok1", Recipient: "rec1"},
+				{Token: "tok2", Recipient: "rec2"},
+			},
+		},
+		{
+			name: "single map config",
+			yaml: `
+ledger:
+  price_db: "/tmp/prices.db"
+pushover:
+  config:
+    token: "tok-single"
+    recipient: "rec-single"
+`,
+			want: []PushoverConfig{
+				{Token: "tok-single", Recipient: "rec-single"},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.yaml")
+			if err := os.WriteFile(path, []byte(tt.yaml), 0o600); err != nil {
+				t.Fatalf("could not create temp config: %v", err)
+			}
+			cfg, err := LoadConfig(path)
+			if err != nil {
+				t.Fatalf("LoadConfig failed: %v", err)
+			}
+			if len(cfg.Pushover.Config) != len(tt.want) {
+				t.Fatalf("expected %d pushover configs, got %d", len(tt.want), len(cfg.Pushover.Config))
+			}
+			for i := range tt.want {
+				if cfg.Pushover.Config[i] != tt.want[i] {
+					t.Errorf("config[%d] = %+v, want %+v", i, cfg.Pushover.Config[i], tt.want[i])
+				}
+			}
+		})
+	}
+}
+
+func TestLoadConfig_ExampleFile(t *testing.T) {
+	examplePath := filepath.Join("..", "..", "examples", "config.yaml")
+	cfg, err := LoadConfig(examplePath)
+	if err != nil {
+		t.Fatalf("failed to load examples/config.yaml: %v", err)
+	}
+	if len(cfg.Pushover.Config) != 1 {
+		t.Errorf("expected 1 pushover config in example, got %d", len(cfg.Pushover.Config))
+	}
+}
+

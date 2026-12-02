@@ -34,6 +34,33 @@ type PushoverConfig struct {
 	Recipient string `yaml:"recipient"`
 }
 
+// PushoverConfigs supports both a YAML sequence of configs and a single
+// mapping object so that simple configurations with one Pushover destination
+// do not require a list.
+type PushoverConfigs []PushoverConfig
+
+func (p *PushoverConfigs) UnmarshalYAML(value *yaml.Node) error {
+	switch value.Kind {
+	case yaml.SequenceNode:
+		var list []PushoverConfig
+		if err := value.Decode(&list); err != nil {
+			return err
+		}
+		*p = list
+		return nil
+	case yaml.MappingNode:
+		var single PushoverConfig
+		if err := value.Decode(&single); err != nil {
+			return err
+		}
+		*p = PushoverConfigs{single}
+		return nil
+	default:
+		var list []PushoverConfig
+		return value.Decode(&list)
+	}
+}
+
 type Notification struct {
 	Stock string  `yaml:"stock"`
 	Price float64 `yaml:"price"`
@@ -48,7 +75,7 @@ type CurrencyNotification struct {
 }
 
 type Pushover struct {
-	Config         []PushoverConfig       `yaml:"config"`
+	Config         PushoverConfigs        `yaml:"config"`
 	Notify         []Notification         `yaml:"notify"`
 	NotifyCurrency []CurrencyNotification `yaml:"notify_currency"`
 }

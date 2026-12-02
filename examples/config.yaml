@@ -15,12 +15,12 @@ fixer:
     - { from: "GBP", to: "USD" }
 
 ledger:
-   price_db: "/tmp/prices.db"
+  price_db: "/tmp/prices.db"
 
 pushover:
   config:
-    token: PUSHOVER_APP_TOKEN
-    recipient: PUSHOVER_RECIPIENT_TOKEN
+    - token: PUSHOVER_APP_TOKEN
+      recipient: PUSHOVER_RECIPIENT_TOKEN
   notify:
     - { stock: "GOOG", price: 450 }
   notify_currency:

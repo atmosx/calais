@@ -36,8 +36,8 @@ ledger:
 
 pushover:
   config:
-    token: PUSHOVER_APP_TOKEN
-    recipient: PUSHOVER_RECIPIENT_TOKEN
+    - token: PUSHOVER_APP_TOKEN
+      recipient: PUSHOVER_RECIPIENT_TOKEN
   notify:
     - { stock: "GOOG", price: 450 }
   notify_currency:
