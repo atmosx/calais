@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # ARM64 runners (ubuntu-24.04-arm) are cheaper and faster to provision
+    # than the default x64 runners; use them since this is a pure-Go build.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate semantic version tag
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          SEMVER_REGEX='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?(\+([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?$'
+          if ! [[ "${TAG}" =~ ${SEMVER_REGEX} ]]; then
+            echo "::error::Tag '${TAG}' is not a valid semantic version (expected vMAJOR.MINOR.PATCH[-PRERELEASE])"
+            exit 1
+          fi
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify and test
+        run: |
+          go mod verify
+          go vet ./...
+          go test -race ./...
+
+      - name: Build and package release artifacts
+        run: make package VERSION="${GITHUB_REF_NAME}"
+
+      - name: Determine release type
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            echo "prerelease=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "prerelease=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FLAGS=(
+            --title "${GITHUB_REF_NAME}"
+            --generate-notes
+            --verify-tag
+          )
+          if [[ "${{ steps.meta.outputs.prerelease }}" == "true" ]]; then
+            FLAGS+=(--prerelease)
+          else
+            FLAGS+=(--latest)
+          fi
+          gh release create "${GITHUB_REF_NAME}" "${FLAGS[@]}" dist/*

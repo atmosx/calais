@@ -1,0 +1,28 @@
+# Automatically generated release notes configuration for GitHub Releases.
+# See: https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes
+
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: "Breaking Changes"
+      labels:
+        - breaking
+    - title: "Features"
+      labels:
+        - enhancement
+        - feat
+    - title: "Bug Fixes"
+      labels:
+        - bug
+        - fix
+    - title: "Maintenance & Refactoring"
+      labels:
+        - chore
+        - refactor
+        - ci
+        - build
+    - title: "Other Changes"
+      labels:
+        - "*"
