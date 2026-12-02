@@ -57,7 +57,6 @@ func (c *Client) FetchCurrency(from, to string) (*providers.CurrencyData, error)
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		c.logger.Error("Received non-OK HTTP status", "status", resp.Status, "pair", from+"/"+to)
 		return nil, fmt.Errorf("bad response status for %s/%s: %s", from, to, resp.Status)
 	}
 

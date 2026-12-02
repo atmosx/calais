@@ -72,31 +72,26 @@ func (c *Client) FetchStock(symbol string) (*providers.StockData, error) {
 
 	req, err := http.NewRequest("GET", endpoint, nil)
 	if err != nil {
-		c.logger.Error("Failed to create HTTP request", "symbol", symbol, "error", err)
 		return nil, fmt.Errorf("failed to create request for symbol %s: %w", symbol, err)
 	}
 
 	resp, err := c.client.Do(req)
 	if err != nil {
-		c.logger.Error("Failed to execute HTTP request", "symbol", symbol, "error", err)
 		return nil, fmt.Errorf("failed to fetch data for symbol %s: %w", symbol, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		c.logger.Error("Received non-OK HTTP status", "status", resp.Status, "symbol", symbol)
 		return nil, fmt.Errorf("bad response status for symbol %s: %s", symbol, resp.Status)
 	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, providers.MaxBodySize))
 	if err != nil {
-		c.logger.Error("Failed to read response body", "symbol", symbol, "error", err)
 		return nil, fmt.Errorf("failed to read response for %s: %w", symbol, err)
 	}
 
 	var marketstackData marketstackResponse
 	if err := json.Unmarshal(body, &marketstackData); err != nil {
-		c.logger.Error("Failed to unmarshal JSON response", "symbol", symbol, "error", err)
 		return nil, fmt.Errorf("failed to decode response for %s: %w", symbol, err)
 	}
 
