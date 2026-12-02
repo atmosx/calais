@@ -2,8 +2,12 @@ package pushover
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"strings"
+
+	"github.com/atmosx/calais/pkg/providers"
 )
 
 const (
@@ -17,10 +21,10 @@ type Notifier interface {
 type Pushover struct {
 	token     string
 	recipient string
-	client    *http.Client
+	client    providers.HTTPDoer
 }
 
-func New(token, recipient string, client *http.Client) *Pushover {
+func New(token, recipient string, client providers.HTTPDoer) *Pushover {
 	return &Pushover{
 		token:     token,
 		recipient: recipient,
@@ -39,11 +43,19 @@ func (p *Pushover) Send(title, message string) error {
 	data.Set("title", title)
 	data.Set("message", message)
 
-	resp, err := p.client.PostForm(pushoverAPIURL, data)
+	req, err := http.NewRequest(http.MethodPost, pushoverAPIURL, strings.NewReader(data.Encode()))
+	if err != nil {
+		return fmt.Errorf("failed to create pushover request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	resp, err := p.client.Do(req)
 	if err != nil {
 		return fmt.Errorf("failed to send pushover request: %w", err)
 	}
 	defer resp.Body.Close()
+
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, providers.MaxBodySize))
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("pushover api returned non-200 status: %s", resp.Status)

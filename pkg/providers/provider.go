@@ -1,10 +1,21 @@
 package providers
 
 import (
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
 )
+
+// HTTPDoer abstracts an HTTP client for executing outbound requests.
+type HTTPDoer interface {
+	Do(req *http.Request) (*http.Response, error)
+}
+
+// MaxBodySize caps how much of an upstream response body we are willing to
+// read, guarding against a compromised or misbehaving endpoint exhausting
+// memory with an arbitrarily large body.
+const MaxBodySize = 1 << 20 // 1 MiB
 
 // ValidSymbol reports whether s matches a conservative stock symbol / currency
 // code shape, guarding against malformed or malicious input being interpolated

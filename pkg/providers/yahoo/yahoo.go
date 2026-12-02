@@ -14,17 +14,8 @@ import (
 
 const apiBaseURL = "https://query1.finance.yahoo.com/v8/finance/chart"
 
-type HTTPDoer interface {
-	Do(req *http.Request) (*http.Response, error)
-}
-
-// maxBodySize caps how much of an upstream response body we are willing to
-// read, guarding against a compromised or misbehaving endpoint exhausting
-// memory with an arbitrarily large body.
-const maxBodySize = 1 << 20 // 1 MiB
-
 type Client struct {
-	client HTTPDoer
+	client providers.HTTPDoer
 	logger *log.Logger
 }
 
@@ -50,7 +41,7 @@ type yahooChartResponse struct {
 	} `json:"chart"`
 }
 
-func New(client HTTPDoer, logger *log.Logger) *Client {
+func New(client providers.HTTPDoer, logger *log.Logger) *Client {
 	return &Client{
 		client: client,
 		logger: logger,
@@ -85,7 +76,7 @@ func (c *Client) FetchStock(symbol string) (*providers.StockData, error) {
 		return nil, fmt.Errorf("bad response status for symbol %s: %s", symbol, resp.Status)
 	}
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBodySize))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, providers.MaxBodySize))
 	if err != nil {
 		c.logger.Error("Failed to read response body", "symbol", symbol, "error", err)
 		return nil, fmt.Errorf("failed to read response for %s: %w", symbol, err)
