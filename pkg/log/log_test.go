@@ -30,15 +30,16 @@ func TestNew_LevelFiltering(t *testing.T) {
 		level     string
 		wantInfo  bool
 		wantDebug bool
+		wantWarn  bool
 		wantError bool
 	}{
-		{"debug shows all", "debug", true, true, true},
-		{"info drops debug", "info", true, false, true},
-		{"warn drops info+debug", "warn", false, false, true},
-		{"error drops info+warn+debug", "error", false, false, true},
-		{"case-insensitive", "DEBUG", true, true, true},
-		{"invalid defaults to info", "bogus", true, false, true},
-		{"empty defaults to info", "", true, false, true},
+		{"debug shows all", "debug", true, true, true, true},
+		{"info drops debug", "info", true, false, true, true},
+		{"warn drops info+debug", "warn", false, false, true, true},
+		{"error drops info+warn+debug", "error", false, false, false, true},
+		{"case-insensitive", "DEBUG", true, true, true, true},
+		{"invalid defaults to info", "bogus", true, false, true, true},
+		{"empty defaults to info", "", true, false, true, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -47,6 +48,7 @@ func TestNew_LevelFiltering(t *testing.T) {
 
 			logger.Info("info-msg")
 			logger.Debug("debug-msg")
+			logger.Warn("warn-msg")
 			logger.Error("error-msg")
 
 			out := buf.String()
@@ -55,6 +57,9 @@ func TestNew_LevelFiltering(t *testing.T) {
 			}
 			if got := strings.Contains(out, "debug-msg"); got != tt.wantDebug {
 				t.Errorf("debug presence = %v, want %v (out=%q)", got, tt.wantDebug, out)
+			}
+			if got := strings.Contains(out, "warn-msg"); got != tt.wantWarn {
+				t.Errorf("warn presence = %v, want %v (out=%q)", got, tt.wantWarn, out)
 			}
 			if got := strings.Contains(out, "error-msg"); got != tt.wantError {
 				t.Errorf("error presence = %v, want %v (out=%q)", got, tt.wantError, out)
