@@ -165,3 +165,90 @@ func TestLoadConfig_ExampleFile(t *testing.T) {
 	}
 }
 
+func TestLoadConfig_EnvFallback(t *testing.T) {
+	t.Setenv("LEDGER_PRICE_DB", "/env/prices.db")
+	yamlData := `
+yahoo:
+  stocks:
+    - GOOG
+`
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte(yamlData), 0o600); err != nil {
+		t.Fatalf("could not create temp config: %v", err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatalf("LoadConfig failed: %v", err)
+	}
+	if cfg.Ledger.PriceDB != "/env/prices.db" {
+		t.Errorf("expected Ledger.PriceDB '/env/prices.db', got %q", cfg.Ledger.PriceDB)
+	}
+}
+
+func TestLoadConfig_ValidationErrors(t *testing.T) {
+	t.Setenv("LEDGER_PRICE_DB", "")
+	tests := []struct {
+		name string
+		yaml string
+	}{
+		{
+			name: "missing price_db",
+			yaml: `
+yahoo:
+  stocks: [GOOG]
+`,
+		},
+		{
+			name: "marketstack stocks without key",
+			yaml: `
+ledger:
+  price_db: "/tmp/prices.db"
+marketstack:
+  stocks: [AAPL]
+`,
+		},
+		{
+			name: "fixer pairs without key",
+			yaml: `
+ledger:
+  price_db: "/tmp/prices.db"
+fixer:
+  pairs:
+    - { from: "EUR", to: "USD" }
+`,
+		},
+		{
+			name: "invalid stock notify when",
+			yaml: `
+ledger:
+  price_db: "/tmp/prices.db"
+pushover:
+  notify:
+    - { stock: "GOOG", price: 100, when: "bellow" }
+`,
+		},
+		{
+			name: "invalid currency notify when",
+			yaml: `
+ledger:
+  price_db: "/tmp/prices.db"
+pushover:
+  notify_currency:
+    - { from: "EUR", to: "USD", price: 1.1, when: "invalid" }
+`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.yaml")
+			if err := os.WriteFile(path, []byte(tt.yaml), 0o600); err != nil {
+				t.Fatalf("could not create temp config: %v", err)
+			}
+			if _, err := LoadConfig(path); err == nil {
+				t.Errorf("expected validation error for %s, got nil", tt.name)
+			}
+		})
+	}
+}
+

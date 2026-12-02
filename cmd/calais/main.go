@@ -91,7 +91,10 @@ func main() {
 		}
 	}
 
-	msProvider := marketstack.New(cfg.Marketstack.Key, httpClient, logger)
+	var msProvider providers.StockProvider
+	if cfg.Marketstack.Key != "" {
+		msProvider = marketstack.New(cfg.Marketstack.Key, httpClient, logger)
+	}
 	yahooProvider := yahoo.New(httpClient, logger)
 
 	var currencyProvider providers.CurrencyProvider
@@ -102,26 +105,28 @@ func main() {
 	writer := ledger.NewWriter(cfg.Ledger.PriceDB)
 
 	// Process Marketstack Stocks
-	for _, symbol := range cfg.Marketstack.Stocks {
-		sd, err := msProvider.FetchStock(symbol)
-		if err != nil {
-			logger.Error("failed to fetch marketstack stock", "symbol", symbol, "error", err)
-			continue
-		}
-		if err := writer.Append(doctype.Record{
-			Time:      sd.Date,
-			Symbol:    sd.Symbol,
-			Price:     sd.Close,
-			Kind:      "commodity",
-			Commodity: sd.Currency,
-		}); err != nil {
-			logger.Error("failed to write stock price", "symbol", symbol, "error", err)
-			continue
-		}
-		logger.Info("wrote stock price", "source", "marketstack", "symbol", sd.Symbol, "price", sd.Close)
+	if msProvider != nil {
+		for _, symbol := range cfg.Marketstack.Stocks {
+			sd, err := msProvider.FetchStock(symbol)
+			if err != nil {
+				logger.Error("failed to fetch marketstack stock", "symbol", symbol, "error", err)
+				continue
+			}
+			if err := writer.Append(doctype.Record{
+				Time:      sd.Date,
+				Symbol:    sd.Symbol,
+				Price:     sd.Close,
+				Kind:      "commodity",
+				Commodity: sd.Currency,
+			}); err != nil {
+				logger.Error("failed to write stock price", "symbol", symbol, "error", err)
+				continue
+			}
+			logger.Info("wrote stock price", "source", "marketstack", "symbol", sd.Symbol, "price", sd.Close)
 
-		// Check for notifications
-		checkAndNotify(sd.Symbol, sd.Close)
+			// Check for notifications
+			checkAndNotify(sd.Symbol, sd.Close)
+		}
 	}
 
 	// Process Yahoo Stocks

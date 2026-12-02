@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 
 	"gopkg.in/yaml.v3"
@@ -97,5 +98,39 @@ func LoadConfig(path string) (*Config, error) {
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, err
 	}
+	if cfg.Ledger.PriceDB == "" {
+		cfg.Ledger.PriceDB = os.Getenv("LEDGER_PRICE_DB")
+	}
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
 	return &cfg, nil
+}
+
+// Validate checks configuration invariants before making outbound API calls.
+func (c *Config) Validate() error {
+	if c.Ledger.PriceDB == "" {
+		return fmt.Errorf("ledger.price_db must be set (or LEDGER_PRICE_DB environment variable)")
+	}
+	if len(c.Marketstack.Stocks) > 0 && c.Marketstack.Key == "" {
+		return fmt.Errorf("marketstack.key is required when marketstack.stocks is configured")
+	}
+	if len(c.Fixer.Pairs) > 0 && c.Fixer.Key == "" {
+		return fmt.Errorf("fixer.key is required when fixer.pairs is configured")
+	}
+	for i, rule := range c.Pushover.Notify {
+		if !validWhen(rule.When) {
+			return fmt.Errorf("pushover.notify[%d]: invalid when %q (allowed: \"above\", \"below\", or empty)", i, rule.When)
+		}
+	}
+	for i, rule := range c.Pushover.NotifyCurrency {
+		if !validWhen(rule.When) {
+			return fmt.Errorf("pushover.notify_currency[%d]: invalid when %q (allowed: \"above\", \"below\", or empty)", i, rule.When)
+		}
+	}
+	return nil
+}
+
+func validWhen(when string) bool {
+	return when == "" || when == "above" || when == "below"
 }
