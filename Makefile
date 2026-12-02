@@ -14,12 +14,11 @@ help:
 	@echo "  test                 to run unit tests."
 	@echo "  build                to build the app as a binary."
 	@echo "  build-all            to build the app for multiple platforms."
-	@echo "  build-image          to build the app container."
 	@echo "  run                  to run the app with go."
 	@echo "  version              to show version information."
 
 run:
-	go run $(LDFLAGS) ./cmd/calais/main.go
+	go run $(LDFLAGS) ./cmd/calais
 
 test:
 	go test -v -coverpkg=./... -coverprofile=profile.cov ./...
@@ -28,7 +27,7 @@ test:
 
 build:
 	@mkdir -p ./bin
-	CGO_ENABLED=0 go build -mod=readonly $(LDFLAGS) -o ./bin/calais ./cmd/calais/*
+	CGO_ENABLED=0 go build -mod=readonly $(LDFLAGS) -o ./bin/calais ./cmd/calais
 
 build-all:
 	@mkdir -p ./bin
@@ -36,12 +35,8 @@ build-all:
 		GOOS=$$(echo $$platform | cut -d'/' -f1); \
 		GOARCH=$$(echo $$platform | cut -d'/' -f2); \
 		echo "Building for $$GOOS/$$GOARCH..."; \
-		CGO_ENABLED=0 GOOS=$$GOOS GOARCH=$$GOARCH go build -mod=readonly $(LDFLAGS) -o ./bin/calais-$$GOOS-$$GOARCH ./cmd/calais/*; \
+		CGO_ENABLED=0 GOOS=$$GOOS GOARCH=$$GOARCH go build -mod=readonly $(LDFLAGS) -o ./bin/calais-$$GOOS-$$GOARCH ./cmd/calais; \
 		done
-
-build-image:
-	docker build -t atmosx/calais:latest .
-	@if [ "$(VERSION)" != "dev" ]; then docker tag atmosx/calais:latest atmosx/calais:$(VERSION); fi
 
 version:
 	@echo "Version: $(VERSION)"
@@ -49,4 +44,4 @@ version:
 	@echo "Date:    $(DATE)"
 
 
-.PHONY: help run test build build-all build-image version
+.PHONY: help run test build build-all version
