@@ -59,6 +59,8 @@ func main() {
 		notifiers = append(notifiers, n)
 	}
 
+	var failed bool
+
 	// Helper function to check rules and send notifications
 	checkAndNotify := func(symbol string, currentPrice float64) {
 		for _, rule := range cfg.Pushover.Notify {
@@ -68,6 +70,7 @@ func main() {
 				for _, n := range notifiers {
 					if err := n.Send("Stock Alert", msg); err != nil {
 						logger.Error("failed to send notification", "type", "pushover", "error", err)
+						failed = true
 					} else {
 						logger.Info("notification sent", "symbol", symbol, "price", currentPrice)
 					}
@@ -83,6 +86,7 @@ func main() {
 				for _, n := range notifiers {
 					if err := n.Send("Currency Alert", msg); err != nil {
 						logger.Error("failed to send currency notification", "type", "pushover", "error", err)
+						failed = true
 					} else {
 						logger.Info("currency notification sent", "pair", from+"/"+to, "rate", currentRate)
 					}
@@ -110,6 +114,7 @@ func main() {
 			sd, err := msProvider.FetchStock(symbol)
 			if err != nil {
 				logger.Error("failed to fetch marketstack stock", "symbol", symbol, "error", err)
+				failed = true
 				continue
 			}
 			if err := writer.Append(doctype.Record{
@@ -120,6 +125,7 @@ func main() {
 				Commodity: sd.Currency,
 			}); err != nil {
 				logger.Error("failed to write stock price", "symbol", symbol, "error", err)
+				failed = true
 				continue
 			}
 			logger.Info("wrote stock price", "source", "marketstack", "symbol", sd.Symbol, "price", sd.Close)
@@ -134,6 +140,7 @@ func main() {
 		sd, err := yahooProvider.FetchStock(symbol)
 		if err != nil {
 			logger.Error("failed to fetch yahoo stock", "symbol", symbol, "error", err)
+			failed = true
 			continue
 		}
 		if err := writer.Append(doctype.Record{
@@ -144,6 +151,7 @@ func main() {
 			Commodity: sd.Currency,
 		}); err != nil {
 			logger.Error("failed to write stock price", "symbol", symbol, "error", err)
+			failed = true
 			continue
 		}
 		logger.Info("wrote stock price", "source", "yahoo", "symbol", sd.Symbol, "price", sd.Close)
@@ -158,6 +166,7 @@ func main() {
 			cd, err := currencyProvider.FetchCurrency(p.From, p.To)
 			if err != nil {
 				logger.Error("failed to fetch currency", "pair", p.From+"/"+p.To, "error", err)
+				failed = true
 				continue
 			}
 			if err := writer.Append(doctype.Record{
@@ -168,6 +177,7 @@ func main() {
 				Commodity: cd.To, // price is denominated in the quote currency
 			}); err != nil {
 				logger.Error("failed to write currency price", "pair", p.From+"/"+p.To, "error", err)
+				failed = true
 				continue
 			}
 			logger.Info("wrote currency price", "pair", p.From+"/"+p.To, "rate", cd.Rate)
@@ -175,5 +185,9 @@ func main() {
 			// Check currency notifications
 			checkAndNotifyCurrency(cd.From, cd.To, cd.Rate)
 		}
+	}
+
+	if failed {
+		os.Exit(1)
 	}
 }
