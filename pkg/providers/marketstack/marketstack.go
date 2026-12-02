@@ -53,6 +53,10 @@ type marketstackResponse struct {
 		Volume   float64         `json:"volume"`
 		Currency string          `json:"currency"`
 	} `json:"data"`
+	Error *struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"error"`
 }
 
 func New(apiKey string, client HTTPDoer, logger *log.Logger) *Client {
@@ -103,6 +107,10 @@ func (c *Client) FetchStock(symbol string) (*providers.StockData, error) {
 	if err := json.Unmarshal(body, &marketstackData); err != nil {
 		c.logger.Error("Failed to unmarshal JSON response", "symbol", symbol, "error", err)
 		return nil, fmt.Errorf("failed to decode response for %s: %w", symbol, err)
+	}
+
+	if marketstackData.Error != nil {
+		return nil, fmt.Errorf("marketstack api error for %s (%s): %s", symbol, marketstackData.Error.Code, marketstackData.Error.Message)
 	}
 
 	if len(marketstackData.Data) == 0 {

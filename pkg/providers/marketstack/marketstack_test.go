@@ -92,6 +92,16 @@ func TestFetchStock(t *testing.T) {
 			},
 			expectError: true,
 		},
+		{
+			name: "api error object",
+			mockDoFunc: func(req *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(bytes.NewBufferString(`{"error":{"code":"invalid_access_key","message":"You have not supplied a valid API Access Key."}}`)),
+				}, nil
+			},
+			expectError: true,
+		},
 	}
 
 	for _, tt := range tests {
